@@ -225,3 +225,61 @@ class ArranjoFiltrosEResumoTests(APITestCase):
                 "estoque_total": 0,
             },
         )
+
+
+class ArranjoEncomendarTests(APITestCase):
+    def test_encomendar_baixa_normal_mantem_disponivel_true(self):
+        arranjo = Arranjo.objects.create(
+            nome="Buque de Tulipas",
+            tipo_flor="Tulipa",
+            ocasiao="aniversario",
+            preco=Decimal("180.00"),
+            estoque=3,
+            disponivel=True,
+        )
+        response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["estoque"], 2)
+        self.assertTrue(response.data["disponivel"])
+
+        arranjo.refresh_from_db()
+        self.assertEqual(arranjo.estoque, 2)
+        self.assertTrue(arranjo.disponivel)
+
+    def test_encomendar_ultima_unidade_zera_estoque_e_vira_disponivel_false(self):
+        arranjo = Arranjo.objects.create(
+            nome="Arranjo Especial Casamento",
+            tipo_flor="Orquidea",
+            ocasiao="casamento",
+            preco=Decimal("290.00"),
+            estoque=1,
+            disponivel=True,
+        )
+        response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["estoque"], 0)
+        self.assertFalse(response.data["disponivel"])
+
+        arranjo.refresh_from_db()
+        self.assertEqual(arranjo.estoque, 0)
+        self.assertFalse(arranjo.disponivel)
+
+    def test_encomendar_sem_estoque_retorna_409_conflict(self):
+        arranjo = Arranjo.objects.create(
+            nome="Coroa de Flores",
+            tipo_flor="Crisantemo",
+            ocasiao="luto",
+            preco=Decimal("350.00"),
+            estoque=0,
+            disponivel=False,
+        )
+        response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(
+            response.data,
+            {"erro": "Arranjo sem estoque disponível para encomenda."},
+        )
+
+        arranjo.refresh_from_db()
+        self.assertEqual(arranjo.estoque, 0)
+        self.assertFalse(arranjo.disponivel)
