@@ -127,6 +127,7 @@ Corpo da requisição:
 ```
 
 Status HTTP: 201 Created
+
 Resposta:
 
 ```json
@@ -519,5 +520,16 @@ A execução dos testes foi realizada com sucesso, com 18 testes aprovados e nen
 Com o ambiente virtual ativado, execute:
 
 ```bash
-python manage.py test -v 2
+    python manage.py test -v 2
 ```
+
+## Evidências dos testes
+
+As capturas de tela dos testes realizados na API estão disponíveis na pasta `docs/prints/`.
+
+Os registros incluem:
+- Testes de cadastro, consulta e atualização de arranjos.
+- Testes de filtros e resumo do estoque.
+- Testes de encomenda e validação de estoque.
+- Testes de respostas HTTP de erro.
+- Evidências dos 18 testes automatizados aprovados.
