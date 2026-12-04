@@ -137,3 +137,91 @@ class ArranjoCRUDTests(APITestCase):
 
         response_delete = self.client.delete(self.url_resumo)
         self.assertEqual(response_delete.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+class ArranjoFiltrosEResumoTests(APITestCase):
+    def setUp(self):
+        self.url_lista = "/api/arranjos/"
+        self.url_resumo = "/api/arranjos/resumo/"
+        self.a1 = Arranjo.objects.create(
+            nome="Arranjo Noiva Classico",
+            tipo_flor="Orquidea",
+            ocasiao="casamento",
+            preco=Decimal("320.00"),
+            estoque=4,
+            disponivel=True,
+        )
+        self.a2 = Arranjo.objects.create(
+            nome="Centro de Mesa Casamento",
+            tipo_flor="Lirio",
+            ocasiao="casamento",
+            preco=Decimal("210.00"),
+            estoque=0,
+            disponivel=False,
+        )
+        self.a3 = Arranjo.objects.create(
+            nome="Buque Feliz Aniversario",
+            tipo_flor="Girassol",
+            ocasiao="aniversario",
+            preco=Decimal("130.00"),
+            estoque=6,
+            disponivel=True,
+        )
+
+    def test_filtrar_por_ocasiao(self):
+        response = self.client.get(f"{self.url_lista}?ocasiao=casamento")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(response.data)
+        self.assertEqual(len(itens), 2)
+        self.assertTrue(all(item["ocasiao"] == "casamento" for item in itens))
+
+    def test_filtrar_por_disponivel_true(self):
+        response = self.client.get(f"{self.url_lista}?disponivel=true")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(response.data)
+        self.assertEqual(len(itens), 2)
+        self.assertTrue(all(item["disponivel"] is True for item in itens))
+
+    def test_filtrar_por_disponivel_false(self):
+        response = self.client.get(f"{self.url_lista}?disponivel=false")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(response.data)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["id"], self.a2.id)
+        self.assertFalse(itens[0]["disponivel"])
+
+    def test_filtrar_combinado_ocasiao_e_disponivel(self):
+        response = self.client.get(
+            f"{self.url_lista}?ocasiao=casamento&disponivel=true"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(response.data)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["id"], self.a1.id)
+
+    def test_resumo_retorna_totais_corretos(self):
+        response = self.client.get(self.url_resumo)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            {
+                "total_arranjos": 3,
+                "disponiveis": 2,
+                "indisponiveis": 1,
+                "estoque_total": 10,
+            },
+        )
+
+    def test_resumo_com_banco_vazio_retorna_zeros(self):
+        Arranjo.objects.all().delete()
+        response = self.client.get(self.url_resumo)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            {
+                "total_arranjos": 0,
+                "disponiveis": 0,
+                "indisponiveis": 0,
+                "estoque_total": 0,
+            },
+        )
