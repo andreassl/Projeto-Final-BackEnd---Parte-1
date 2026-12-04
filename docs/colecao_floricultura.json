@@ -1,0 +1,541 @@
+{
+  "info": {
+    "_postman_id": "29f10c01-b6eb-4d29-9a29-f1021c017029",
+    "name": "Floricultura — Grupo 29 (API DRF)",
+    "description": "Coleção oficial de testes da API de Floricultura (Grupo 29 — Projeto Final Back-End Parte 1). Cobre CRUD completo (6 verbos), filtros (?ocasiao= e ?disponivel=), rota auxiliar (/resumo/), ação de negócio (/encomendar/ com 200 e 409) e erros HTTP 400, 404 e 405.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. CRUD — Arranjos",
+      "item": [
+        {
+          "name": "Listar todos os arranjos (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ]
+            },
+            "description": "Lista todos os arranjos cadastrados ordenados por -criado_em."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar arranjo válido (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Buque de Rosas Vermelhas\",\n  \"tipo_flor\": \"Rosa\",\n  \"ocasiao\": \"aniversario\",\n  \"preco\": \"149.90\",\n  \"estoque\": 2,\n  \"disponivel\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ]
+            },
+            "description": "Cria um novo arranjo floral e retorna 201 Created com id e criado_em gerados automaticamente."
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhar arranjo por ID (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                ""
+              ]
+            },
+            "description": "Retorna os detalhes do arranjo de ID 1."
+          },
+          "response": []
+        },
+        {
+          "name": "Substituir arranjo completo — PUT (200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Arranjo de Orquideas Brancas\",\n  \"tipo_flor\": \"Orquidea\",\n  \"ocasiao\": \"casamento\",\n  \"preco\": \"289.50\",\n  \"estoque\": 1,\n  \"disponivel\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                ""
+              ]
+            },
+            "description": "Substitui todos os campos editáveis do arranjo de ID 1."
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar arranjo parcialmente — PATCH (200 OK)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preco\": \"259.90\",\n  \"estoque\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                ""
+              ]
+            },
+            "description": "Atualiza apenas os campos enviados (preco e estoque) mantendo os demais inalterados."
+          },
+          "response": []
+        },
+        {
+          "name": "Remover arranjo — DELETE (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                ""
+              ]
+            },
+            "description": "Remove o arranjo de ID 1 e retorna 204 No Content sem corpo."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Filtros e Rota Auxiliar (/resumo/)",
+      "item": [
+        {
+          "name": "Filtrar por ocasião (?ocasiao=casamento)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/?ocasiao=casamento",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "ocasiao",
+                  "value": "casamento"
+                }
+              ]
+            },
+            "description": "Filtra os arranjos pela ocasião informada (aniversario, casamento, luto, outro)."
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar disponíveis (?disponivel=true)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/?disponivel=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "disponivel",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Lista apenas os arranjos com disponivel=True."
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar indisponíveis (?disponivel=false)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/?disponivel=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "disponivel",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "Lista apenas os arranjos com disponivel=False (valida tratamento explícito da string 'false')."
+          },
+          "response": []
+        },
+        {
+          "name": "Filtro combinado (?ocasiao=casamento&disponivel=true)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/?ocasiao=casamento&disponivel=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "ocasiao",
+                  "value": "casamento"
+                },
+                {
+                  "key": "disponivel",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Combina os filtros ocasiao e disponivel na mesma consulta."
+          },
+          "response": []
+        },
+        {
+          "name": "Resumo numérico dos arranjos (/api/arranjos/resumo/)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "resumo",
+                ""
+              ]
+            },
+            "description": "Retorna total_arranjos, disponiveis, indisponiveis e estoque_total via @api_view(['GET'])."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Ação Extra — Encomendar (/encomendar/)",
+      "item": [
+        {
+          "name": "Encomendar arranjo — Sucesso / Baixa de estoque (200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/encomendar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                "encomendar",
+                ""
+              ]
+            },
+            "description": "Reduz 1 unidade do estoque do arranjo. Quando o estoque atinge 0, define automaticamente disponivel=false."
+          },
+          "response": []
+        },
+        {
+          "name": "Encomendar arranjo sem estoque (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/1/encomendar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "1",
+                "encomendar",
+                ""
+              ]
+            },
+            "description": "Quando estoque <= 0 ou disponivel=false, retorna 409 Conflict com {\"erro\": \"Arranjo sem estoque disponível para encomenda.\"}."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Erros HTTP (400, 404, 405)",
+      "item": [
+        {
+          "name": "Erro 400 Bad Request — Preço zero e estoque negativo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Arranjo Invalido\",\n  \"tipo_flor\": \"Rosa\",\n  \"ocasiao\": \"aniversario\",\n  \"preco\": \"0.00\",\n  \"estoque\": -3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                ""
+              ]
+            },
+            "description": "Dispara as validações customizadas em português do ArranjoSerializer (400 Bad Request)."
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 404 Not Found — ID inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/9999/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "9999",
+                ""
+              ]
+            },
+            "description": "Retorna 404 Not Found ao consultar um ID inexistente."
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 405 Method Not Allowed — POST em /resumo/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/arranjos/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "arranjos",
+                "resumo",
+                ""
+              ]
+            },
+            "description": "Chama POST em /api/arranjos/resumo/ (que aceita apenas GET), retornando 405 Method Not Allowed."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
