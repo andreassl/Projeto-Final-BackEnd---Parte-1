@@ -1,9 +1,10 @@
+from datetime import date
 from decimal import Decimal
 
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Arranjo, Flor
+from .models import Arranjo, Cliente, Encomenda, Flor
 
 
 def extrair_itens_listagem(dados):
@@ -332,3 +333,395 @@ class ArranjoEncomendarTests(APITestCase):
         arranjo.refresh_from_db()
         self.assertEqual(arranjo.estoque, 0)
         self.assertFalse(arranjo.disponivel)
+
+
+class FlorCRUDTests(APITestCase):
+    def setUp(self):
+        self.url_lista = "/api/flores/"
+        self.flor = Flor.objects.create(
+            nome="Rosa Colombiana",
+            cor="Vermelha",
+            preco_unitario=Decimal("12.50"),
+            ativa=True,
+        )
+        self.url_detalhe = f"/api/flores/{self.flor.id}/"
+
+    def test_listar_e_detalhar_flor_retorna_200_e_404(self):
+        resp_lista = self.client.get(self.url_lista)
+        self.assertEqual(resp_lista.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(resp_lista.data)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["nome"], "Rosa Colombiana")
+
+        resp_detalhe = self.client.get(self.url_detalhe)
+        self.assertEqual(resp_detalhe.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_detalhe.data["cor"], "Vermelha")
+
+        resp_404 = self.client.get("/api/flores/9999/")
+        self.assertEqual(resp_404.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_criar_flor_valida_201_invalida_400_e_nome_unique_400(self):
+        resp_201 = self.client.post(
+            self.url_lista,
+            {"nome": "Lirio Branco", "cor": "Branca", "preco_unitario": "22.00", "ativa": True},
+            format="json",
+        )
+        self.assertEqual(resp_201.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Flor.objects.count(), 2)
+
+        resp_preco_inv = self.client.post(
+            self.url_lista,
+            {"nome": "Margarida", "cor": "Amarela", "preco_unitario": "0.00"},
+            format="json",
+        )
+        self.assertEqual(resp_preco_inv.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "O preço unitário deve ser maior que zero.",
+            str(resp_preco_inv.data["preco_unitario"][0]),
+        )
+
+        resp_duplicada = self.client.post(
+            self.url_lista,
+            {"nome": "Rosa Colombiana", "cor": "Branca", "preco_unitario": "15.00"},
+            format="json",
+        )
+        self.assertEqual(resp_duplicada.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("nome", resp_duplicada.data)
+
+    def test_put_patch_delete_e_405_em_flor(self):
+        payload_put = {
+            "nome": "Rosa Colombiana Especial",
+            "cor": "Vinho",
+            "preco_unitario": "16.00",
+            "ativa": False,
+        }
+        resp_put = self.client.put(self.url_detalhe, payload_put, format="json")
+        self.assertEqual(resp_put.status_code, status.HTTP_200_OK)
+        self.flor.refresh_from_db()
+        self.assertEqual(self.flor.cor, "Vinho")
+        self.assertFalse(self.flor.ativa)
+
+        self.assertEqual(
+            self.client.put(self.url_detalhe, {"nome": "Incompleto"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.put("/api/flores/9999/", payload_put, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        resp_patch = self.client.patch(self.url_detalhe, {"preco_unitario": "19.90"}, format="json")
+        self.assertEqual(resp_patch.status_code, status.HTTP_200_OK)
+        self.flor.refresh_from_db()
+        self.assertEqual(self.flor.preco_unitario, Decimal("19.90"))
+
+        self.assertEqual(
+            self.client.patch(self.url_detalhe, {"preco_unitario": "-5.00"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch("/api/flores/9999/", {"cor": "Azul"}, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        self.assertEqual(
+            self.client.delete(self.url_lista).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        resp_del = self.client.delete(self.url_detalhe)
+        self.assertEqual(resp_del.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Flor.objects.filter(id=self.flor.id).exists())
+        self.assertEqual(
+            self.client.delete(self.url_detalhe).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+
+class ClienteCRUDTests(APITestCase):
+    def setUp(self):
+        self.url_lista = "/api/clientes/"
+        self.cliente = Cliente.objects.create(
+            nome="Maria Silva",
+            cpf="12345678901",
+            email="maria@exemplo.com",
+            telefone="98988887777",
+        )
+        self.url_detalhe = f"/api/clientes/{self.cliente.id}/"
+
+    def test_listar_e_detalhar_cliente_retorna_200_e_404(self):
+        resp_lista = self.client.get(self.url_lista)
+        self.assertEqual(resp_lista.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(resp_lista.data)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["cpf"], "12345678901")
+
+        resp_detalhe = self.client.get(self.url_detalhe)
+        self.assertEqual(resp_detalhe.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_detalhe.data["email"], "maria@exemplo.com")
+
+        self.assertEqual(
+            self.client.get("/api/clientes/9999/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_criar_cliente_201_cpf_invalido_400_e_unique_cpf_email_400(self):
+        resp_201 = self.client.post(
+            self.url_lista,
+            {
+                "nome": "Joao Souza",
+                "cpf": "98765432100",
+                "email": "joao@exemplo.com",
+                "telefone": "98977776666",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_201.status_code, status.HTTP_201_CREATED)
+        self.assertIn("criado_em", resp_201.data)
+
+        resp_cpf_curto = self.client.post(
+            self.url_lista,
+            {
+                "nome": "Ana",
+                "cpf": "12345",
+                "email": "ana@exemplo.com",
+                "telefone": "98911112222",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_cpf_curto.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("O CPF deve ter 11 dígitos numéricos.", str(resp_cpf_curto.data["cpf"][0]))
+
+        resp_cpf_dup = self.client.post(
+            self.url_lista,
+            {
+                "nome": "Outra Maria",
+                "cpf": "12345678901",
+                "email": "outra@exemplo.com",
+                "telefone": "98911112222",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_cpf_dup.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("cpf", resp_cpf_dup.data)
+
+        resp_email_dup = self.client.post(
+            self.url_lista,
+            {
+                "nome": "Outro Email",
+                "cpf": "11122233344",
+                "email": "maria@exemplo.com",
+                "telefone": "98911112222",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_email_dup.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", resp_email_dup.data)
+
+    def test_put_patch_delete_e_405_em_cliente(self):
+        payload_put = {
+            "nome": "Maria Clara Silva",
+            "cpf": "12345678901",
+            "email": "mariaclara@exemplo.com",
+            "telefone": "98988880000",
+        }
+        resp_put = self.client.put(self.url_detalhe, payload_put, format="json")
+        self.assertEqual(resp_put.status_code, status.HTTP_200_OK)
+        self.cliente.refresh_from_db()
+        self.assertEqual(self.cliente.email, "mariaclara@exemplo.com")
+
+        self.assertEqual(
+            self.client.put(self.url_detalhe, {"nome": "Incompleto"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.put("/api/clientes/9999/", payload_put, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        resp_patch = self.client.patch(self.url_detalhe, {"telefone": "98999991111"}, format="json")
+        self.assertEqual(resp_patch.status_code, status.HTTP_200_OK)
+        self.cliente.refresh_from_db()
+        self.assertEqual(self.cliente.telefone, "98999991111")
+
+        self.assertEqual(
+            self.client.patch(self.url_detalhe, {"cpf": "abc"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch("/api/clientes/9999/", {"telefone": "98900000000"}, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        self.assertEqual(
+            self.client.delete(self.url_lista).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        resp_del = self.client.delete(self.url_detalhe)
+        self.assertEqual(resp_del.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Cliente.objects.filter(id=self.cliente.id).exists())
+        self.assertEqual(
+            self.client.delete(self.url_detalhe).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+
+class EncomendaCRUDTests(APITestCase):
+    def setUp(self):
+        self.url_lista = "/api/encomendas/"
+        self.cliente = Cliente.objects.create(
+            nome="Carlos Lima",
+            cpf="55566677788",
+            email="carlos@exemplo.com",
+            telefone="98987654321",
+        )
+        self.arranjo = Arranjo.objects.create(
+            nome="Buque Luxo",
+            tipo_flor="Rosa",
+            ocasiao="casamento",
+            preco=Decimal("150.00"),
+            estoque=5,
+            disponivel=True,
+        )
+        self.encomenda = Encomenda.objects.create(
+            codigo="ENC-100",
+            cliente=self.cliente,
+            arranjo=self.arranjo,
+            quantidade=2,
+            data_entrega=date(2026, 12, 25),
+            endereco_entrega="Rua das Palmeiras, 50",
+            status="pendente",
+        )
+        self.url_detalhe = f"/api/encomendas/{self.encomenda.id}/"
+
+    def test_listar_e_detalhar_encomenda_retorna_200_valor_total_e_404(self):
+        resp_lista = self.client.get(self.url_lista)
+        self.assertEqual(resp_lista.status_code, status.HTTP_200_OK)
+        itens = extrair_itens_listagem(resp_lista.data)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["valor_total"], "300.00")
+
+        resp_detalhe = self.client.get(self.url_detalhe)
+        self.assertEqual(resp_detalhe.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_detalhe.data["codigo"], "ENC-100")
+
+        self.assertEqual(
+            self.client.get("/api/encomendas/9999/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_criar_encomenda_201_validacoes_400_e_codigo_unique_400(self):
+        resp_201 = self.client.post(
+            self.url_lista,
+            {
+                "codigo": "ENC-101",
+                "cliente": self.cliente.id,
+                "arranjo": self.arranjo.id,
+                "quantidade": 3,
+                "data_entrega": "2026-12-30",
+                "endereco_entrega": "Av. Litoranea, 10",
+                "status": "pendente",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_201.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp_201.data["valor_total"], "450.00")
+
+        resp_qtd_zero = self.client.post(
+            self.url_lista,
+            {
+                "codigo": "ENC-102",
+                "cliente": self.cliente.id,
+                "arranjo": self.arranjo.id,
+                "quantidade": 0,
+                "data_entrega": "2026-12-30",
+                "endereco_entrega": "Av. Litoranea, 10",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_qtd_zero.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("A quantidade deve ser maior que zero.", str(resp_qtd_zero.data["quantidade"][0]))
+
+        resp_fk_invalida = self.client.post(
+            self.url_lista,
+            {
+                "codigo": "ENC-103",
+                "cliente": 9999,
+                "arranjo": 9999,
+                "quantidade": 1,
+                "data_entrega": "2026-12-30",
+                "endereco_entrega": "Av. Litoranea, 10",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_fk_invalida.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("cliente", resp_fk_invalida.data)
+        self.assertIn("arranjo", resp_fk_invalida.data)
+
+        resp_cod_dup = self.client.post(
+            self.url_lista,
+            {
+                "codigo": "ENC-100",
+                "cliente": self.cliente.id,
+                "arranjo": self.arranjo.id,
+                "quantidade": 1,
+                "data_entrega": "2026-12-30",
+                "endereco_entrega": "Av. Litoranea, 10",
+            },
+            format="json",
+        )
+        self.assertEqual(resp_cod_dup.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("codigo", resp_cod_dup.data)
+
+    def test_put_patch_delete_e_405_em_encomenda(self):
+        payload_put = {
+            "codigo": "ENC-100",
+            "cliente": self.cliente.id,
+            "arranjo": self.arranjo.id,
+            "quantidade": 4,
+            "data_entrega": "2026-12-28",
+            "endereco_entrega": "Rua Nova, 99",
+            "status": "entregue",
+        }
+        resp_put = self.client.put(self.url_detalhe, payload_put, format="json")
+        self.assertEqual(resp_put.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_put.data["valor_total"], "600.00")
+        self.encomenda.refresh_from_db()
+        self.assertEqual(self.encomenda.status, "entregue")
+
+        self.assertEqual(
+            self.client.put(self.url_detalhe, {"codigo": "SO-CODIGO"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.put("/api/encomendas/9999/", payload_put, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        resp_patch = self.client.patch(self.url_detalhe, {"status": "cancelada"}, format="json")
+        self.assertEqual(resp_patch.status_code, status.HTTP_200_OK)
+        self.encomenda.refresh_from_db()
+        self.assertEqual(self.encomenda.status, "cancelada")
+
+        self.assertEqual(
+            self.client.patch(self.url_detalhe, {"quantidade": 0}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch("/api/encomendas/9999/", {"status": "entregue"}, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        self.assertEqual(
+            self.client.delete(self.url_lista).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        resp_del = self.client.delete(self.url_detalhe)
+        self.assertEqual(resp_del.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Encomenda.objects.filter(id=self.encomenda.id).exists())
+        self.assertEqual(
+            self.client.delete(self.url_detalhe).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
