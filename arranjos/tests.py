@@ -725,3 +725,118 @@ class EncomendaCRUDTests(APITestCase):
             self.client.delete(self.url_detalhe).status_code,
             status.HTTP_404_NOT_FOUND,
         )
+
+
+class ArranjoRelacionamentoEIntegridadeTests(APITestCase):
+    def setUp(self):
+        self.flor_rosa = Flor.objects.create(
+            nome="Rosa Rubi",
+            cor="Vermelha",
+            preco_unitario=Decimal("14.00"),
+            ativa=True,
+        )
+        self.flor_tulipa = Flor.objects.create(
+            nome="Tulipa Real",
+            cor="Amarela",
+            preco_unitario=Decimal("20.00"),
+            ativa=True,
+        )
+        self.arranjo_rosa = Arranjo.objects.create(
+            nome="Buque Rubi",
+            tipo_flor="Rosa",
+            ocasiao="aniversario",
+            preco=Decimal("140.00"),
+            estoque=3,
+            disponivel=True,
+            flor=self.flor_rosa,
+        )
+        self.arranjo_tulipa = Arranjo.objects.create(
+            nome="Arranjo Tulipas",
+            tipo_flor="Tulipa",
+            ocasiao="casamento",
+            preco=Decimal("220.00"),
+            estoque=2,
+            disponivel=True,
+            flor=self.flor_tulipa,
+        )
+        self.cliente = Cliente.objects.create(
+            nome="Fernanda Costa",
+            cpf="22233344455",
+            email="fernanda@exemplo.com",
+            telefone="98988776655",
+        )
+        self.encomenda = Encomenda.objects.create(
+            codigo="ENC-900",
+            cliente=self.cliente,
+            arranjo=self.arranjo_rosa,
+            quantidade=1,
+            data_entrega=date(2026, 12, 24),
+            endereco_entrega="Rua do Sol, 321",
+            status="pendente",
+        )
+
+    def test_arranjo_com_fk_flor_inexistente_ou_nao_numerica_retorna_400(self):
+        payload_fk_inexistente = {
+            "nome": "Arranjo Sem Flor Valida",
+            "tipo_flor": "Rosa",
+            "ocasiao": "outro",
+            "preco": "99.90",
+            "estoque": 2,
+            "disponivel": True,
+            "flor": 9999,
+        }
+        resp_post = self.client.post("/api/arranjos/", payload_fk_inexistente, format="json")
+        self.assertEqual(resp_post.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("flor", resp_post.data)
+        self.assertIn("A flor informada não existe.", str(resp_post.data["flor"][0]))
+
+        resp_patch = self.client.patch(
+            f"/api/arranjos/{self.arranjo_rosa.id}/",
+            {"flor": 9999},
+            format="json",
+        )
+        self.assertEqual(resp_patch.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("A flor informada não existe.", str(resp_patch.data["flor"][0]))
+
+        payload_fk_texto = {**payload_fk_inexistente, "flor": "abc"}
+        resp_texto = self.client.post("/api/arranjos/", payload_fk_texto, format="json")
+        self.assertEqual(resp_texto.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("flor", resp_texto.data)
+
+    def test_filtrar_arranjos_pela_relacao_flor(self):
+        resp_rosa = self.client.get(f"/api/arranjos/?flor={self.flor_rosa.id}")
+        self.assertEqual(resp_rosa.status_code, status.HTTP_200_OK)
+        itens_rosa = extrair_itens_listagem(resp_rosa.data)
+        self.assertEqual(len(itens_rosa), 1)
+        self.assertEqual(itens_rosa[0]["id"], self.arranjo_rosa.id)
+
+        resp_tulipa = self.client.get(f"/api/arranjos/?flor={self.flor_tulipa.id}")
+        self.assertEqual(resp_tulipa.status_code, status.HTTP_200_OK)
+        itens_tulipa = extrair_itens_listagem(resp_tulipa.data)
+        self.assertEqual(len(itens_tulipa), 1)
+        self.assertEqual(itens_tulipa[0]["id"], self.arranjo_tulipa.id)
+
+        resp_invalido = self.client.get("/api/arranjos/?flor=abc")
+        self.assertEqual(resp_invalido.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("flor", resp_invalido.data)
+
+    def test_excluir_cliente_protegido_em_uso_retorna_409_conflict(self):
+        response = self.client.delete(f"/api/clientes/{self.cliente.id}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertIn("erro", response.data)
+        self.assertIn("cliente", response.data["erro"])
+        self.assertTrue(Cliente.objects.filter(id=self.cliente.id).exists())
+
+    def test_excluir_arranjo_protegido_em_uso_retorna_409_conflict(self):
+        response = self.client.delete(f"/api/arranjos/{self.arranjo_rosa.id}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertIn("erro", response.data)
+        self.assertIn("arranjo", response.data["erro"])
+        self.assertTrue(Arranjo.objects.filter(id=self.arranjo_rosa.id).exists())
+
+    def test_excluir_flor_em_uso_aplica_set_null_e_retorna_204(self):
+        response = self.client.delete(f"/api/flores/{self.flor_rosa.id}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Flor.objects.filter(id=self.flor_rosa.id).exists())
+        self.arranjo_rosa.refresh_from_db()
+        self.assertIsNone(self.arranjo_rosa.flor)
