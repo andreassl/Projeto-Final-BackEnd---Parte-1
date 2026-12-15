@@ -2,7 +2,7 @@
 
 ```mermaid
 erDiagram
-    FLOR ||--o{ ARRANJO : "flor (SET_NULL)"
+    FLOR o|--o{ ARRANJO : "flor (SET_NULL)"
     CLIENTE ||--o{ ENCOMENDA : "cliente (PROTECT)"
     ARRANJO ||--o{ ENCOMENDA : "arranjo (PROTECT)"
 
