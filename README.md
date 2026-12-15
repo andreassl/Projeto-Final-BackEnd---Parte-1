@@ -1,6 +1,6 @@
 # API Floricultura - Grupo 29
 
-Projeto desenvolvido como parte do Desafio Final Back-end - Parte 1, do Programa Trilhas Inova.
+Projeto desenvolvido como parte do Desafio Final Back-end do Programa Trilhas Inova.
 
 ## Integrantes
 
@@ -12,108 +12,330 @@ Projeto desenvolvido como parte do Desafio Final Back-end - Parte 1, do Programa
 
 ## Sobre o projeto
 
-A API da Floricultura tem como objetivo auxiliar no gerenciamento de uma floricultura que trabalha com a montagem de arranjos florais e entregas em datas especiais.
+A API Floricultura tem como objetivo auxiliar no gerenciamento de uma floricultura que trabalha com a montagem de arranjos florais e entregas em datas especiais.
 
-O sistema permite cadastrar, consultar, atualizar e remover arranjos, além de controlar o estoque e a disponibilidade dos produtos para encomendas.
+Na Parte 1, foi desenvolvida uma API REST utilizando Django e Django REST Framework, com o banco de dados SQLite.
 
-## Instalação e execução
-### Pré-requisitos
+Na Parte 2, o projeto foi ampliado com a substituição do SQLite pelo MySQL 8.0, executado em um container Docker, e a criação de três novas entidades: Flor, Cliente e Encomenda.
 
-• Python instalado.
-• Git instalado.
-• Editor de código, como o Visual Studio Code.
+O sistema permite cadastrar, consultar, atualizar e excluir registros, controlar o estoque e a disponibilidade dos arranjos, relacionar flores aos arranjos, cadastrar clientes e registrar encomendas.
 
-### 1. Clonar o repositório
+## Tecnologias utilizadas
+
+- Python
+- Django
+- Django REST Framework
+- MySQL 8.0
+- Docker e Docker Compose
+- DBeaver
+- Git e GitHub
+
+# 1. Instalação e execução
+
+## Pré-requisitos
+
+Antes de iniciar, é necessário ter instalado:
+
+- Git
+- Python 3
+- Docker Desktop com Docker Compose
+- O DBeaver é opcional e pode ser utilizado para visualizar e administrar o banco de dados.
+
+## 1.1 Clonar o repositório
 
 ```bash
 git clone https://github.com/andreassl/Projeto-Final-BackEnd---Parte-1.git
 ```
 
-### 2. Acessar a pasta do projeto
+## 1.2 Acessar a pasta do projeto
 
 ```bash
 cd Projeto-Final-BackEnd---Parte-1
 ```
 
-### 3. Criar um ambiente virtual
+## 1.3 Configurar as variáveis de ambiente
+
+Crie uma cópia do arquivo `.env.example` com o nome `.env`.
+
+No Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Abra o arquivo `.env` e substitua os valores de senha de exemplo por senhas definidas localmente.
+
+O arquivo `.env` contém as configurações utilizadas pelo Docker e pelo Django para acessar o banco de dados.
+
+**Importante:** o arquivo `.env` não deve ser enviado ao GitHub, pois contém senhas. O arquivo `.env.example` deve permanecer no repositório, sem senhas reais.
+
+## 1.4 Iniciar o MySQL com Docker
+
+Com o Docker Desktop aberto, execute:
+
+```bash
+docker compose up -d
+```
+
+O comando inicia o container do MySQL 8.0.
+
+Para verificar o estado do container:
+
+```bash
+docker compose ps
+```
+
+O serviço do banco de dados deve apresentar o estado `healthy` após a inicialização.
+
+## 1.5 Criar e ativar o ambiente virtual
+
+Criar:
 
 ```bash
 python -m venv venv
 ```
 
-### 4. Ativar o ambiente virtual
+Ativar no Windows PowerShell:
 
-No Windows:
-
-```bash
-venv\Scripts\activate
+```powershell
+.\venv\Scripts\Activate.ps1
 ```
 
-### 5. Instalar as dependências
+## 1.6 Instalar as dependências
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 6. Aplicar as migrações do banco de dados
+Entre as dependências utilizadas estão Django, Django REST Framework, mysqlclient e python-dotenv.
+
+## 1.7 Aplicar as migrações
+
+Com o banco MySQL em execução, execute:
 
 ```bash
 python manage.py migrate
 ```
 
-### 7. Iniciar o servidor
+Esse comando cria e atualiza as tabelas do banco de dados de acordo com as migrações do projeto.
+
+Para verificar se existem alterações nos models que ainda não foram registradas em migrações:
+
+```bash
+python manage.py makemigrations --check
+```
+
+## 1.8 Criar um superusuário
+
+```bash
+python manage.py createsuperuser
+```
+
+Siga as instruções do terminal para cadastrar o usuário administrador.
+
+## 1.9 Executar os testes automatizados
+
+```bash
+python manage.py test
+```
+
+## 1.10 Iniciar o servidor
 
 ```bash
 python manage.py runserver
 ```
 
-Após iniciar o servidor, a API estará disponível em:
+A API ficará disponível em:
 
-`http://127.0.0.1:8000/api/arranjos/`
+`http://127.0.0.1:8000/`
 
-## Endpoints da API
+A interface administrativa ficará disponível em:
 
-| Método | Rota | Descrição | Status |
-|:---:|---|---|:---:|
+`http://127.0.0.1:8000/admin/`
+
+As rotas da API começam com:
+
+`http://127.0.0.1:8000/api/`
+
+# 2. Modelagem do banco de dados
+
+O banco de dados possui quatro entidades principais:
+
+- **Arranjo:** armazena os dados dos arranjos florais e sua disponibilidade em estoque.
+- **Flor:** armazena informações sobre as flores utilizadas nos arranjos.
+- **Cliente:** armazena os dados dos clientes da floricultura.
+- **Encomenda:** registra as encomendas realizadas, relacionando clientes e arranjos.
+
+## 2.1 Diagrama Entidade-Relacionamento (ER)
+
+O diagrama representa as quatro entidades e seus relacionamentos por meio de chaves estrangeiras.
+
+```mermaid
+erDiagram
+    FLOR o|--o{ ARRANJO : "flor (SET_NULL)"
+    CLIENTE ||--o{ ENCOMENDA : "cliente (PROTECT)"
+    ARRANJO ||--o{ ENCOMENDA : "arranjo (PROTECT)"
+
+    FLOR {
+        int id PK
+        string nome UK
+        string cor
+        decimal preco_unitario
+        boolean ativa
+    }
+
+    ARRANJO {
+        int id PK
+        string nome
+        string tipo_flor
+        string ocasiao
+        decimal preco
+        int estoque
+        boolean disponivel
+        datetime criado_em
+        int flor_id FK
+    }
+
+    CLIENTE {
+        int id PK
+        string nome
+        string cpf UK
+        string email UK
+        string telefone
+        datetime criado_em
+    }
+
+    ENCOMENDA {
+        int id PK
+        string codigo UK
+        int cliente_id FK
+        int arranjo_id FK
+        int quantidade
+        date data_entrega
+        string endereco_entrega
+        string status
+        datetime criado_em
+    }
+```
+
+## 2.2 Descrição das entidades e campos
+
+### Arranjo
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | AutoField | Identificador do arranjo |
+| nome | CharField | Nome do arranjo |
+| tipo_flor | CharField | Tipo de flor informado no arranjo |
+| ocasiao | CharField | Ocasião do arranjo |
+| preco | DecimalField | Preço do arranjo |
+| estoque | IntegerField | Quantidade disponível |
+| disponivel | BooleanField | Indica se está disponível |
+| criado_em | DateTimeField | Data de criação |
+| flor | ForeignKey | Flor relacionada ao arranjo |
+
+### Flor
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | AutoField | Identificador da flor |
+| nome | CharField | Nome da flor |
+| cor | CharField | Cor da flor |
+| preco_unitario | DecimalField | Preço unitário |
+| ativa | BooleanField | Indica se a flor está ativa |
+
+O campo `nome` possui restrição `unique=True`, impedindo o cadastro de nomes de flores repetidos.
+
+### Cliente
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | AutoField | Identificador do cliente |
+| nome | CharField | Nome do cliente |
+| cpf | CharField | CPF do cliente |
+| email | EmailField | E-mail do cliente |
+| telefone | CharField | Telefone do cliente |
+| criado_em | DateTimeField | Data de cadastro |
+
+Os campos `cpf` e `email` possuem restrição `unique=True`, impedindo valores duplicados.
+
+O CPF também passa por validação para aceitar somente 11 dígitos numéricos.
+
+### Encomenda
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | AutoField | Identificador da encomenda |
+| codigo | CharField | Código da encomenda |
+| cliente | ForeignKey | Cliente relacionado |
+| arranjo | ForeignKey | Arranjo encomendado |
+| quantidade | PositiveIntegerField | Quantidade encomendada |
+| data_entrega | DateField | Data prevista para entrega |
+| endereco_entrega | CharField | Endereço de entrega |
+| status | CharField | Situação da encomenda |
+| criado_em | DateTimeField | Data de criação |
+
+O campo `codigo` possui restrição `unique=True`, impedindo códigos duplicados.
+
+O campo `status` possui as opções: `pendente`, `entregue` e `cancelada`.
+
+O campo `valor_total` é calculado pelo serializer com base no preço do arranjo multiplicado pela quantidade. Ele é retornado pela API, mas não é uma coluna armazenada na tabela.
+
+## 2.3 Relacionamentos e regras de exclusão
+
+| Relacionamento | Tipo | on_delete | Justificativa |
+|---|---|---|---|
+| Flor → Arranjo | 1:N | SET_NULL | Permite excluir uma flor sem excluir os arranjos relacionados. A referência à flor é definida como nula. |
+| Cliente → Encomenda | 1:N | PROTECT | Impede excluir um cliente que possua encomendas vinculadas, preservando o histórico. |
+| Arranjo → Encomenda | 1:N | PROTECT | Impede excluir um arranjo que esteja relacionado a encomendas, preservando os registros. |
+
+O relacionamento entre Flor e Arranjo é opcional, pois o campo `flor` aceita valor nulo.
+
+Os relacionamentos entre Cliente e Encomenda e entre Arranjo e Encomenda são obrigatórios.
+
+Quando uma exclusão é impedida por `PROTECT`, a API retorna o status HTTP `409 Conflict`, com uma mensagem informando que o registro está em uso.
+
+# 3. Endpoints da API
+
+Endereço base:
+
+`http://127.0.0.1:8000/api/`
+
+As entidades possuem operações de cadastro, consulta, atualização e exclusão por meio dos métodos HTTP.
+
+## 3.1 Arranjos
+
+| Método | Rota | Descrição | Status esperado |
+|---|---|---|---|
 | GET | `/api/arranjos/` | Lista os arranjos | 200 |
 | POST | `/api/arranjos/` | Cadastra um arranjo | 201 |
 | GET | `/api/arranjos/{id}/` | Consulta um arranjo | 200 |
-| PUT | `/api/arranjos/{id}/` | Atualiza um arranjo | 200 |
-| PATCH | `/api/arranjos/{id}/` | Atualiza parcialmente um arranjo | 200 |
+| PUT | `/api/arranjos/{id}/` | Atualiza todos os dados | 200 |
+| PATCH | `/api/arranjos/{id}/` | Atualiza parcialmente | 200 |
 | DELETE | `/api/arranjos/{id}/` | Exclui um arranjo | 204 |
-| POST | `/api/arranjos/{id}/encomendar/` | Realiza uma encomenda | 200 |
+| POST | `/api/arranjos/{id}/encomendar/` | Realiza a baixa de uma unidade do estoque | 200 |
 | GET | `/api/arranjos/resumo/` | Exibe o resumo do estoque | 200 |
 
-Os exemplos e requisições utilizam como endereço base:
-
-`http://127.0.0.1:8000`
-
-
-### Filtros disponíveis
-
-A listagem de arranjos permite filtrar os registros pelos seguintes parâmetros:
+### Filtros de arranjos
 
 | Parâmetro | Exemplo | Descrição |
 |---|---|---|
-| `ocasiao` | `?ocasiao=casamento` | Filtra arranjos pela ocasião |
-| `disponivel` | `?disponivel=true` | Exibe apenas arranjos disponíveis |
-| `disponivel` | `?disponivel=false` | Exibe arranjos indisponíveis |
+| ocasiao | `?ocasiao=casamento` | Filtra pela ocasião |
+| disponivel | `?disponivel=true` | Exibe arranjos disponíveis |
+| disponivel | `?disponivel=false` | Exibe arranjos indisponíveis |
+| flor | `?flor=1` | Filtra pela flor relacionada |
 
-Os filtros podem ser combinados na mesma requisição.
+Os filtros podem ser combinados.
 
 Exemplo:
 
-`GET /api/arranjos/?ocasiao=casamento&disponivel=true`
+`GET /api/arranjos/?ocasiao=casamento&disponivel=true&flor=1`
 
-## Exemplos de requisições e respostas
+### Exemplo de cadastro de arranjo com chave estrangeira
 
-### 1. Cadastrar um arranjo
-
-Método: POST
+Método: `POST`
 
 Rota: `/api/arranjos/`
-
-Corpo da requisição:
 
 ```json
 {
@@ -122,414 +344,226 @@ Corpo da requisição:
     "ocasiao": "aniversario",
     "preco": "149.90",
     "estoque": 2,
-    "disponivel": true
-}
-```
-
-Status HTTP: 201 Created
-
-Resposta:
-
-```json
-{
-    "id": 1,
-    "nome": "Buque de Rosas Vermelhas",
-    "tipo_flor": "Rosa",
-    "ocasiao": "aniversario",
-    "preco": "149.90",
-    "estoque": 2,
     "disponivel": true,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
+    "flor": 1
 }
 ```
 
-### 2. Listar todos os arranjos
+O campo `flor` recebe o ID de uma flor já cadastrada. Ele é opcional, mas, quando informado, precisa corresponder a uma flor existente.
 
-Método: GET
+## 3.2 Flores
 
-Rota: `/api/arranjos/`
+| Método | Rota | Descrição | Status esperado |
+|---|---|---|---|
+| GET | `/api/flores/` | Lista as flores | 200 |
+| POST | `/api/flores/` | Cadastra uma flor | 201 |
+| GET | `/api/flores/{id}/` | Consulta uma flor | 200 |
+| PUT | `/api/flores/{id}/` | Atualiza uma flor | 200 |
+| PATCH | `/api/flores/{id}/` | Atualiza parcialmente uma flor | 200 |
+| DELETE | `/api/flores/{id}/` | Exclui uma flor | 204 |
 
-Status HTTP: `200 OK`
+### Exemplo de cadastro de flor
 
-Resposta:
+Método: `POST`
 
-```json
-[
-    {
-        "id": 1,
-        "nome": "Buque de Rosas Vermelhas",
-        "tipo_flor": "Rosa",
-        "ocasiao": "aniversario",
-        "preco": "149.90",
-        "estoque": 2,
-        "disponivel": true,
-        "criado_em": "2026-12-04T14:35:07.502971-03:00"
-    }
-]
-```
-
-### 3. Consultar um arranjo específico
-
-Método: GET
-
-Rota: `/api/arranjos/1/`
-
-Status HTTP: `200 OK`
-
-Resposta:
+Rota: `/api/flores/`
 
 ```json
 {
-    "id": 1,
-    "nome": "Buque de Rosas Vermelhas",
-    "tipo_flor": "Rosa",
-    "ocasiao": "aniversario",
-    "preco": "149.90",
-    "estoque": 2,
-    "disponivel": true,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
+    "nome": "Rosa",
+    "cor": "Vermelha",
+    "preco_unitario": "8.50",
+    "ativa": true
 }
 ```
 
-### 4. Atualizar um arranjo completamente
+O nome da flor não pode ser repetido e o preço unitário deve ser maior que zero.
 
-Método: PUT
+## 3.3 Clientes
 
-Rota: `/api/arranjos/1/`
+| Método | Rota | Descrição | Status esperado |
+|---|---|---|---|
+| GET | `/api/clientes/` | Lista os clientes | 200 |
+| POST | `/api/clientes/` | Cadastra um cliente | 201 |
+| GET | `/api/clientes/{id}/` | Consulta um cliente | 200 |
+| PUT | `/api/clientes/{id}/` | Atualiza um cliente | 200 |
+| PATCH | `/api/clientes/{id}/` | Atualiza parcialmente um cliente | 200 |
+| DELETE | `/api/clientes/{id}/` | Exclui um cliente | 204 |
 
-Corpo da requisição:
+### Exemplo de cadastro de cliente
+
+Método: `POST`
+
+Rota: `/api/clientes/`
 
 ```json
 {
-    "nome": "Arranjo de Orquideas Brancas",
-    "tipo_flor": "Orquidea",
-    "ocasiao": "casamento",
-    "preco": "289.50",
-    "estoque": 1,
-    "disponivel": true
+    "nome": "Maria Silva",
+    "cpf": "12345678901",
+    "email": "maria@email.com",
+    "telefone": "999999999"
 }
 ```
 
-Status HTTP: 200 OK
+O CPF deve conter 11 dígitos numéricos. CPF e e-mail não podem ser repetidos.
 
-Resposta:
+## 3.4 Encomendas
+
+| Método | Rota | Descrição | Status esperado |
+|---|---|---|---|
+| GET | `/api/encomendas/` | Lista as encomendas | 200 |
+| POST | `/api/encomendas/` | Cadastra uma encomenda | 201 |
+| GET | `/api/encomendas/{id}/` | Consulta uma encomenda | 200 |
+| PUT | `/api/encomendas/{id}/` | Atualiza uma encomenda | 200 |
+| PATCH | `/api/encomendas/{id}/` | Atualiza parcialmente uma encomenda | 200 |
+| DELETE | `/api/encomendas/{id}/` | Exclui uma encomenda | 204 |
+
+### Filtros de encomendas
+
+| Parâmetro | Exemplo | Descrição |
+|---|---|---|
+| cliente | `?cliente=1` | Filtra pelo ID do cliente |
+| arranjo | `?arranjo=1` | Filtra pelo ID do arranjo |
+| status | `?status=pendente` | Filtra pela situação da encomenda |
+
+Os filtros podem ser combinados.
+
+Exemplo:
+
+`GET /api/encomendas/?cliente=1&status=pendente`
+
+### Exemplo de cadastro de encomenda
+
+Método: `POST`
+
+Rota: `/api/encomendas/`
 
 ```json
 {
-    "id": 1,
-    "nome": "Arranjo de Orquideas Brancas",
-    "tipo_flor": "Orquidea",
-    "ocasiao": "casamento",
-    "preco": "289.50",
-    "estoque": 1,
-    "disponivel": true,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
+    "codigo": "ENC001",
+    "cliente": 1,
+    "arranjo": 1,
+    "quantidade": 2,
+    "data_entrega": "2026-12-20",
+    "endereco_entrega": "Rua das Flores, 100",
+    "status": "pendente"
 }
 ```
 
-### 5. Atualizar parcialmente um arranjo
+Os campos `cliente` e `arranjo` recebem os IDs de registros já cadastrados.
 
-Método: PATCH
+A resposta da API também apresenta o campo calculado `valor_total`, que corresponde ao preço do arranjo multiplicado pela quantidade.
 
-Rota: `/api/arranjos/1/`
+# 4. Validações e respostas HTTP
 
-**Corpo da requisição:**
+A API utiliza códigos de status HTTP para informar o resultado das operações.
 
-```json
-{
-    "preco": "259.90",
-    "estoque": 2
-}
-```
-Status HTTP: 200 OK
+| Código | Significado | Situação |
+|---|---|---|
+| 200 | OK | Consulta ou atualização realizada com sucesso |
+| 201 | Created | Registro criado com sucesso |
+| 204 | No Content | Registro excluído com sucesso |
+| 400 | Bad Request | Dados inválidos ou relacionamento informado incorretamente |
+| 404 | Not Found | Registro não encontrado |
+| 405 | Method Not Allowed | Método HTTP não permitido na rota |
+| 409 | Conflict | Operação não permitida por conflito ou falta de estoque |
 
-Resposta:
+Entre as validações implementadas estão:
 
-```json
-{
-    "id": 1,
-    "nome": "Arranjo de Orquideas Brancas",
-    "tipo_flor": "Orquidea",
-    "ocasiao": "casamento",
-    "preco": "259.90",
-    "estoque": 2,
-    "disponivel": true,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
-}
-```
+- Preço do arranjo maior que zero.
+- Estoque do arranjo não negativo.
+- Preço unitário da flor maior que zero.
+- CPF com 11 dígitos numéricos.
+- CPF, e-mail, nome da flor e código da encomenda únicos.
+- Quantidade da encomenda maior que zero.
+- Verificação da existência dos registros relacionados por chave estrangeira.
+- Proteção contra exclusão de clientes e arranjos que estejam sendo utilizados por encomendas.
+- Verificação de estoque disponível antes de realizar uma encomenda.
 
-### 6. Encomendar um arranjo
+# 5. Administração do sistema
 
-Método: POST
+As quatro entidades foram registradas no painel administrativo do Django:
 
-Rota: `/api/arranjos/1/encomendar/`
+- Arranjo
+- Flor
+- Cliente
+- Encomenda
 
-Status HTTP: `200 OK`
+O painel administrativo permite visualizar, pesquisar e filtrar os registros por meio das configurações de `list_display`, `list_filter` e `search_fields`.
 
-Resposta:
+Para acessar:
 
-```json
-{
-    "id": 1,
-    "nome": "Arranjo de Orquideas Brancas",
-    "tipo_flor": "Orquidea",
-    "ocasiao": "casamento",
-    "preco": "259.90",
-    "estoque": 1,
-    "disponivel": true,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
-}
-```
+`http://127.0.0.1:8000/admin/`
 
-### 7. Consultar o resumo do estoque
+É necessário utilizar o superusuário criado durante a instalação.
 
-Método: GET
+# 6. Testes automatizados
 
-Rota: `/api/arranjos/resumo/`
+Os testes automatizados verificam o funcionamento das operações da API, as validações, os filtros e os relacionamentos entre as entidades.
 
-Status HTTP: `200 OK`
+Na execução registrada pela equipe na Parte 2, foram encontrados os seguintes resultados:
 
-Resposta:
+- 32 testes executados.
+- 32 testes aprovados.
+- Nenhuma falha.
 
-```json
-{
-    "total_arranjos": 1,
-    "disponiveis": 1,
-    "indisponiveis": 0,
-    "estoque_total": 1
-}
-```
-
-### 8. Encomendar até zerar o estoque
-
-Método: POST
-
-Rota: `/api/arranjos/1/encomendar/`
-
-Status HTTP: `200 OK`
-
-Resposta:
-
-```json
-{
-    "id": 1,
-    "nome": "Arranjo de Orquideas Brancas",
-    "tipo_flor": "Orquidea",
-    "ocasiao": "casamento",
-    "preco": "259.90",
-    "estoque": 0,
-    "disponivel": false,
-    "criado_em": "2026-12-04T14:35:07.502971-03:00"
-}
-```
-
-### 9. Tentar encomendar um arranjo sem estoque
-
-Método: POST
-
-Rota: `/api/arranjos/1/encomendar/`
-
-Status HTTP: `409 Conflict`
-
-Resposta:
-
-```json
-{
-    "erro": "Arranjo sem estoque disponível para encomenda."
-}
-```
-
-### 10. Filtrar arranjos por ocasião
-
-Método: GET
-
-Rota: `/api/arranjos/?ocasiao=casamento`
-
-**Status HTTP:** `200 OK`
-
-**Resposta:**
-
-```json
-[
-    {
-        "id": 1,
-        "nome": "Arranjo de Orquideas Brancas",
-        "tipo_flor": "Orquidea",
-        "ocasiao": "casamento",
-        "preco": "259.90",
-        "estoque": 0,
-        "disponivel": false,
-        "criado_em": "2026-12-04T14:35:07.502971-03:00"
-    }
-]
-```
-
-### 11. Filtrar arranjos indisponíveis
-
-Método: GET
-
-Rota: `/api/arranjos/?disponivel=false`
-
-Status HTTP: `200 OK`
-
-Resposta:
-
-```json
-[
-    {
-        "id": 1,
-        "nome": "Arranjo de Orquideas Brancas",
-        "tipo_flor": "Orquidea",
-        "ocasiao": "casamento",
-        "preco": "259.90",
-        "estoque": 0,
-        "disponivel": false,
-        "criado_em": "2026-12-04T14:35:07.502971-03:00"
-    }
-]
-```
-
-### 12. Combinar filtros de ocasião e disponibilidade
-
-Método: GET
-
-Rota: `/api/arranjos/?ocasiao=casamento&disponivel=false`
-
-Status HTTP: `200 OK`
-
-Resposta:
-
-```json
-[
-    {
-        "id": 1,
-        "nome": "Arranjo de Orquideas Brancas",
-        "tipo_flor": "Orquidea",
-        "ocasiao": "casamento",
-        "preco": "259.90",
-        "estoque": 0,
-        "disponivel": false,
-        "criado_em": "2026-12-04T14:35:07.502971-03:00"
-    }
-]
-```
-
-### 13. Consultar um arranjo inexistente
-
-Método: GET
-
-Rota: `/api/arranjos/9999/`
-
-Status HTTP: `404 Not Found`
-
-Resposta:
-
-```json
-{
-    "detail": "No Arranjo matches the given query."
-}
-```
-
-### 14. Tentar cadastrar um arranjo com dados inválidos
-
-Método: POST
-
-Rota: `/api/arranjos/`
-
-Corpo da requisição:
-
-```json
-{
-    "nome": "Arranjo Invalido",
-    "tipo_flor": "Rosa",
-    "ocasiao": "aniversario",
-    "preco": "0.00",
-    "estoque": -3
-}
-```
-
-Status HTTP: 400 Bad Request
-
-Resposta:
-
-```json
-{
-    "preco": [
-        "O preço deve ser maior que zero."
-    ],
-    "estoque": [
-        "O estoque não pode ser negativo."
-    ]
-}
-```
-
-### 15. Excluir um arranjo
-
-Método: DELETE
-
-Rota: `/api/arranjos/1/`
-
-Status HTTP:* `204 No Content`
-
-Resposta: Sem conteúdo.
-
-### 16. Consultar um arranjo após sua exclusão
-
-Método: GET
-
-Rota: `/api/arranjos/1/`
-
-Status HTTP: `404 Not Found`
-
-Resposta:
-
-```json
-{
-    "detail": "No Arranjo matches the given query."
-}
-```
-
-### 17. Tentar utilizar um método não permitido
-
-Método: POST
-
-Rota: `/api/arranjos/resumo/`
-
-Status HTTP: `405 Method Not Allowed`
-
-Resposta:
-
-```json
-{
-    "detail": "Método \"POST\" não é permitido."
-}
-```
-
-## Testes automatizados
-
-O projeto possui 18 testes automatizados, organizados em três classes:
-
-- ArranjoCRUDTests: 9 testes relacionados às operações CRUD e respostas HTTP.
-- ArranjoFiltrosEResumoTests: 6 testes relacionados aos filtros e ao resumo do estoque.
-- ArranjoEncomendarTests: 3 testes relacionados às encomendas e ao controle de estoque.
-
-A execução dos testes foi realizada com sucesso, com 18 testes aprovados e nenhuma falha.
-
-### Executar os testes
-
-Com o ambiente virtual ativado, execute:
+Comando utilizado:
 
 ```bash
-    python manage.py test -v 2
+python manage.py test -v 2
 ```
 
-## Evidências dos testes
+Os testes contemplam:
 
-As capturas de tela dos testes realizados na API estão disponíveis na pasta `docs/prints/`.
+- Cadastro, listagem, consulta, atualização e exclusão de arranjos.
+- Filtros por ocasião, disponibilidade e flor.
+- Resumo do estoque.
+- Operação de encomendar e validação de estoque.
+- Cadastro e gerenciamento de flores.
+- Cadastro e gerenciamento de clientes.
+- Cadastro e gerenciamento de encomendas.
+- Validação de chaves estrangeiras.
+- Proteção de exclusão com `PROTECT`.
+- Respostas HTTP para operações válidas e inválidas.
+
+# 7. Evidências
+
+As evidências dos testes e da execução do banco de dados são organizadas na pasta `docs/prints/`.
 
 Os registros incluem:
-- Testes de cadastro, consulta e atualização de arranjos.
-- Testes de filtros e resumo do estoque.
-- Testes de encomenda e validação de estoque.
-- Testes de respostas HTTP de erro.
-- Evidências dos 18 testes automatizados aprovados.
+
+- Testes automatizados.
+- Requisições e respostas da API.
+- Tabelas do banco de dados visualizadas no DBeaver.
+- Diagrama do banco de dados no DBeaver.
+
+# 8. Arquivos importantes do projeto
+
+| Arquivo ou pasta | Finalidade |
+|---|---|
+| `arranjos/models.py` | Definição das entidades e relacionamentos |
+| `arranjos/serializers.py` | Serialização e validação dos dados |
+| `arranjos/views.py` | Lógica das operações da API |
+| `arranjos/urls.py` | Registro das rotas |
+| `arranjos/tests.py` | Testes automatizados |
+| `arranjos/admin.py` | Configuração do painel administrativo |
+| `arranjos/migrations/` | Migrações do banco de dados |
+| `config/settings.py` | Configurações do Django e conexão com MySQL |
+| `docker-compose.yml` | Configuração do container MySQL |
+| `.env.example` | Modelo das variáveis de ambiente |
+| `docs/diagrama_er.md` | Diagrama Entidade-Relacionamento |
+| `docs/prints/` | Evidências do projeto |
+
+## Observações de segurança
+
+- Não compartilhar o arquivo `.env`.
+- Não enviar senhas reais para o GitHub.
+- Não versionar a pasta `venv/`.
+- Não versionar o arquivo `db.sqlite3`.
+- A aplicação utiliza um usuário próprio do MySQL, diferente do usuário `root`.
+
+---
+
+**Grupo 29 - Floricultura**
+
+Programa Trilhas Inova | Desafio Final Back-end - Parte 2
