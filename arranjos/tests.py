@@ -3,7 +3,7 @@ from decimal import Decimal
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Arranjo
+from .models import Arranjo, Flor
 
 
 def extrair_itens_listagem(dados):
@@ -17,6 +17,18 @@ class ArranjoCRUDTests(APITestCase):
     def setUp(self):
         self.url_lista = "/api/arranjos/"
         self.url_resumo = "/api/arranjos/resumo/"
+        self.flor_rosa = Flor.objects.create(
+            nome="Rosa Vermelha",
+            cor="Vermelha",
+            preco_unitario=Decimal("12.50"),
+            ativa=True,
+        )
+        self.flor_orquidea = Flor.objects.create(
+            nome="Orquidea Branca",
+            cor="Branca",
+            preco_unitario=Decimal("38.00"),
+            ativa=True,
+        )
         self.arranjo = Arranjo.objects.create(
             nome="Buque de Rosas Vermelhas",
             tipo_flor="Rosa",
@@ -24,6 +36,7 @@ class ArranjoCRUDTests(APITestCase):
             preco=Decimal("149.90"),
             estoque=5,
             disponivel=True,
+            flor=self.flor_rosa,
         )
         self.url_detalhe = f"/api/arranjos/{self.arranjo.id}/"
 
@@ -33,6 +46,7 @@ class ArranjoCRUDTests(APITestCase):
         itens = extrair_itens_listagem(response.data)
         self.assertEqual(len(itens), 1)
         self.assertEqual(itens[0]["nome"], "Buque de Rosas Vermelhas")
+        self.assertEqual(itens[0]["flor"], self.flor_rosa.id)
 
     def test_criar_arranjo_valido_retorna_201(self):
         payload = {
@@ -42,6 +56,7 @@ class ArranjoCRUDTests(APITestCase):
             "preco": "289.50",
             "estoque": 3,
             "disponivel": True,
+            "flor": self.flor_orquidea.id,
         }
         response = self.client.post(self.url_lista, payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -50,6 +65,7 @@ class ArranjoCRUDTests(APITestCase):
         self.assertIn("criado_em", response.data)
         self.assertEqual(response.data["nome"], payload["nome"])
         self.assertEqual(response.data["preco"], "289.50")
+        self.assertEqual(response.data["flor"], self.flor_orquidea.id)
 
     def test_criar_arranjo_preco_zero_e_estoque_negativo_retorna_400(self):
         payload = {
@@ -58,6 +74,7 @@ class ArranjoCRUDTests(APITestCase):
             "ocasiao": "outro",
             "preco": "0.00",
             "estoque": -3,
+            "flor": self.flor_rosa.id,
         }
         response = self.client.post(self.url_lista, payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -77,6 +94,7 @@ class ArranjoCRUDTests(APITestCase):
         self.assertEqual(response_ok.status_code, status.HTTP_200_OK)
         self.assertEqual(response_ok.data["id"], self.arranjo.id)
         self.assertEqual(response_ok.data["tipo_flor"], "Rosa")
+        self.assertEqual(response_ok.data["flor"], self.flor_rosa.id)
 
         response_404 = self.client.get("/api/arranjos/9999/")
         self.assertEqual(response_404.status_code, status.HTTP_404_NOT_FOUND)
@@ -89,6 +107,7 @@ class ArranjoCRUDTests(APITestCase):
             "preco": "199.90",
             "estoque": 4,
             "disponivel": True,
+            "flor": self.flor_orquidea.id,
         }
         response_ok = self.client.put(self.url_detalhe, payload_completo, format="json")
         self.assertEqual(response_ok.status_code, status.HTTP_200_OK)
@@ -96,6 +115,7 @@ class ArranjoCRUDTests(APITestCase):
         self.assertEqual(self.arranjo.nome, "Buque de Rosas Colombianas")
         self.assertEqual(self.arranjo.ocasiao, "casamento")
         self.assertEqual(self.arranjo.preco, Decimal("199.90"))
+        self.assertEqual(self.arranjo.flor_id, self.flor_orquidea.id)
 
         response_400 = self.client.put(self.url_detalhe, {"nome": "Apenas Nome"}, format="json")
         self.assertEqual(response_400.status_code, status.HTTP_400_BAD_REQUEST)
@@ -111,6 +131,7 @@ class ArranjoCRUDTests(APITestCase):
         self.arranjo.refresh_from_db()
         self.assertEqual(self.arranjo.preco, Decimal("169.90"))
         self.assertEqual(self.arranjo.nome, "Buque de Rosas Vermelhas")
+        self.assertEqual(self.arranjo.flor_id, self.flor_rosa.id)
 
         response_400 = self.client.patch(
             self.url_detalhe, {"preco": "-10.00"}, format="json"
@@ -143,6 +164,18 @@ class ArranjoFiltrosEResumoTests(APITestCase):
     def setUp(self):
         self.url_lista = "/api/arranjos/"
         self.url_resumo = "/api/arranjos/resumo/"
+        self.flor_orquidea = Flor.objects.create(
+            nome="Orquidea Phalaenopsis",
+            cor="Branca",
+            preco_unitario=Decimal("42.00"),
+            ativa=True,
+        )
+        self.flor_girassol = Flor.objects.create(
+            nome="Girassol Amarelo",
+            cor="Amarela",
+            preco_unitario=Decimal("15.00"),
+            ativa=True,
+        )
         self.a1 = Arranjo.objects.create(
             nome="Arranjo Noiva Classico",
             tipo_flor="Orquidea",
@@ -150,6 +183,7 @@ class ArranjoFiltrosEResumoTests(APITestCase):
             preco=Decimal("320.00"),
             estoque=4,
             disponivel=True,
+            flor=self.flor_orquidea,
         )
         self.a2 = Arranjo.objects.create(
             nome="Centro de Mesa Casamento",
@@ -158,6 +192,7 @@ class ArranjoFiltrosEResumoTests(APITestCase):
             preco=Decimal("210.00"),
             estoque=0,
             disponivel=False,
+            flor=None,
         )
         self.a3 = Arranjo.objects.create(
             nome="Buque Feliz Aniversario",
@@ -166,6 +201,7 @@ class ArranjoFiltrosEResumoTests(APITestCase):
             preco=Decimal("130.00"),
             estoque=6,
             disponivel=True,
+            flor=self.flor_girassol,
         )
 
     def test_filtrar_por_ocasiao(self):
@@ -228,6 +264,14 @@ class ArranjoFiltrosEResumoTests(APITestCase):
 
 
 class ArranjoEncomendarTests(APITestCase):
+    def setUp(self):
+        self.flor_tulipa = Flor.objects.create(
+            nome="Tulipa Holandesa",
+            cor="Vermelha",
+            preco_unitario=Decimal("18.00"),
+            ativa=True,
+        )
+
     def test_encomendar_baixa_normal_mantem_disponivel_true(self):
         arranjo = Arranjo.objects.create(
             nome="Buque de Tulipas",
@@ -236,11 +280,13 @@ class ArranjoEncomendarTests(APITestCase):
             preco=Decimal("180.00"),
             estoque=3,
             disponivel=True,
+            flor=self.flor_tulipa,
         )
         response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["estoque"], 2)
         self.assertTrue(response.data["disponivel"])
+        self.assertEqual(response.data["flor"], self.flor_tulipa.id)
 
         arranjo.refresh_from_db()
         self.assertEqual(arranjo.estoque, 2)
@@ -254,11 +300,13 @@ class ArranjoEncomendarTests(APITestCase):
             preco=Decimal("290.00"),
             estoque=1,
             disponivel=True,
+            flor=self.flor_tulipa,
         )
         response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["estoque"], 0)
         self.assertFalse(response.data["disponivel"])
+        self.assertEqual(response.data["flor"], self.flor_tulipa.id)
 
         arranjo.refresh_from_db()
         self.assertEqual(arranjo.estoque, 0)
@@ -272,6 +320,7 @@ class ArranjoEncomendarTests(APITestCase):
             preco=Decimal("350.00"),
             estoque=0,
             disponivel=False,
+            flor=None,
         )
         response = self.client.post(f"/api/arranjos/{arranjo.id}/encomendar/")
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
