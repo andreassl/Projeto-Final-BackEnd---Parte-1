@@ -39,7 +39,8 @@ Antes de iniciar, é necessário ter instalado:
 - Git
 - Python 3
 - Docker Desktop com Docker Compose
-- O DBeaver é opcional e pode ser utilizado para visualizar e administrar o banco de dados.
+
+O DBeaver é opcional e pode ser utilizado para visualizar e administrar o banco de dados.
 
 ## 1.1 Clonar o repositório
 
@@ -55,7 +56,7 @@ cd Projeto-Final-BackEnd---Parte-1
 
 ## 1.3 Configurar as variáveis de ambiente
 
-Crie uma cópia do arquivo `.env.example` com o nome `.env`.
+Na raiz do projeto, crie uma cópia do arquivo `.env.example` com o nome `.env`.
 
 No Windows PowerShell:
 
@@ -63,11 +64,27 @@ No Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-Abra o arquivo `.env` e substitua os valores de senha de exemplo por senhas definidas localmente.
+Abra o arquivo `.env` e configure as senhas de acesso ao MySQL.
 
-O arquivo `.env` contém as configurações utilizadas pelo Docker e pelo Django para acessar o banco de dados.
+As variáveis utilizadas são:
 
-**Importante:** o arquivo `.env` não deve ser enviado ao GitHub, pois contém senhas. O arquivo `.env.example` deve permanecer no repositório, sem senhas reais.
+| Variável              | Finalidade                              |
+| --------------------- | --------------------------------------- |
+| `MYSQL_ROOT_PASSWORD` | Senha do usuário administrador do MySQL |
+| `MYSQL_DATABASE`      | Nome do banco de dados                  |
+| `MYSQL_USER`          | Usuário da aplicação                    |
+| `MYSQL_PASSWORD`      | Senha do usuário da aplicação           |
+| `MYSQL_PORT`          | Porta publicada pelo Docker             |
+| `DB_NAME`             | Banco utilizado pelo Django             |
+| `DB_USER`             | Usuário utilizado pelo Django           |
+| `DB_PASSWORD`         | Senha utilizada pelo Django             |
+| `DB_HOST`             | Endereço do servidor MySQL              |
+| `DB_PORT`             | Porta de conexão do Django              |
+
+O arquivo `.env` é utilizado pelo Docker Compose e pelo Django para configurar a conexão com o banco de dados.
+
+**Importante:** não envie o arquivo `.env` ao GitHub, pois ele contém informações de acesso. O arquivo `.env.example` deve permanecer no repositório, utilizando apenas valores de exemplo.
+
 
 ## 1.4 Iniciar o MySQL com Docker
 
@@ -77,15 +94,17 @@ Com o Docker Desktop aberto, execute:
 docker compose up -d
 ```
 
-O comando inicia o container do MySQL 8.0.
+O comando inicia o container `mysql-floricultura`, utilizando a imagem MySQL 8.0.
 
-Para verificar o estado do container:
+O banco de dados utiliza um volume nomeado chamado `mysql_data`, garantindo a persistência dos dados mesmo após a parada do container.
+
+Para verificar o estado do serviço:
 
 ```bash
 docker compose ps
 ```
 
-O serviço do banco de dados deve apresentar o estado `healthy` após a inicialização.
+O serviço `db` possui uma verificação de saúde (*healthcheck*) e deve apresentar o estado `healthy` após a inicialização.
 
 ## 1.5 Criar e ativar o ambiente virtual
 
@@ -537,6 +556,30 @@ Os registros incluem:
 - Tabelas do banco de dados visualizadas no DBeaver.
 - Diagrama do banco de dados no DBeaver.
 
+### 7.1 Tabela Arranjo
+
+![Estrutura da tabela Arranjo](docs/prints/dbeaver_arranjo.jpeg)
+
+### 7.2 Tabela Flor
+
+![Estrutura da tabela Flor](docs/prints/dbeaver_flor.jpeg)
+
+### 7.3 Tabela Cliente
+
+![Estrutura da tabela Cliente](docs/prints/dbeaver_cliente.jpeg)
+
+### 7.4 Tabela Encomenda
+
+![Estrutura da tabela Encomenda](docs/prints/dbeaver_encomenda.jpeg)
+
+### 7.5 Diagrama do banco de dados
+
+![Diagrama de relacionamentos](docs/prints/dbeaver_diagrama.jpeg)
+
+### 7.6 Testes automatizados
+
+![Resultado dos testes automatizados](docs/prints/testes_automatizados_parte2.jpeg)
+
 # 8. Arquivos importantes do projeto
 
 | Arquivo ou pasta | Finalidade |
@@ -553,6 +596,7 @@ Os registros incluem:
 | `.env.example` | Modelo das variáveis de ambiente |
 | `docs/diagrama_er.md` | Diagrama Entidade-Relacionamento |
 | `docs/prints/` | Evidências do projeto |
+| `.gitignore` | Arquivos e pastas ignorados pelo Git |
 
 ## Observações de segurança
 
@@ -563,7 +607,3 @@ Os registros incluem:
 - A aplicação utiliza um usuário próprio do MySQL, diferente do usuário `root`.
 
 ---
-
-**Grupo 29 - Floricultura**
-
-Programa Trilhas Inova | Desafio Final Back-end - Parte 2
